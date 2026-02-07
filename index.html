@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Điểm Học Sinh</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: clamp(1.5rem, 4vw, 2rem);
+        }
+
+        /* Semester Tabs */
+        .semester-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .semester-tab {
+            padding: 12px 30px;
+            background: #f0f0f0;
+            color: #666;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .semester-tab:hover {
+            background: #e0e0e0;
+        }
+
+        .semester-tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #5568d3;
+        }
+
+        button.delete {
+            background: #e74c3c;
+        }
+
+        button.delete:hover {
+            background: #c0392b;
+        }
+
+        button.ai-feature {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        button.ai-feature:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        button.ai-feature.active {
+            background: #27ae60;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        /* Modal cho upload ảnh */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-content h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .upload-area {
+            border: 2px dashed #667eea;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .upload-area:hover {
+            background: #f0f0f0;
+        }
+
+        .upload-area.drag-over {
+            background: #e8ecff;
+            border-color: #5568d3;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            margin: 20px 0;
+            border-radius: 10px;
+        }
+
+        .close-modal {
+            background: #999;
+            float: right;
+            font-size: 24px;
+            padding: 5px 15px;
+        }
+
+        .close-modal:hover {
+            background: #666;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+            position: relative;
+        }
+
+        tbody tr {
+            position: relative;
+        }
+
+        th, td {
+            padding: 10px;
+            text-align: center;
+            border: 1px solid #ddd;
+            font-size: clamp(12px, 2vw, 14px);
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+            font-weight: 600;
+        }
+
+        /* Drag and drop styles */
+        .draggable {
+            position: relative;
+            transition: background 0.2s;
+        }
+
+        .draggable:hover {
+            background: #f8f9fa;
+        }
+
+        .dragging {
+            opacity: 0.5;
+            background: #f0f0f0;
+        }
+
+        .drag-over {
+            border-top: 3px solid #667eea;
+        }
+
+        .stt-cell {
+            background: #f8f9fa;
+            font-weight: bold;
+            color: #667eea;
+            cursor: move !important;
+            user-select: none;
+            position: relative;
+        }
+
+        .stt-cell:hover {
+            background: #e9ecef;
+        }
+
+        .drag-handle {
+            display: inline-block;
+            margin-right: 5px;
+            color: #667eea;
+        }
+
+        /* Context menu */
+        .context-menu {
+            position: fixed;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            padding: 4px 0;
+            z-index: 1000;
+            min-width: 150px;
+            display: none;
+        }
+
+        .context-menu.show {
+            display: block;
+        }
+
+        .context-menu-item {
+            padding: 10px 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: background 0.2s;
+            font-size: 14px;
+        }
+
+        .context-menu-item:hover {
+            background: #f0f0f0;
+        }
+
+        .context-menu-item.danger {
+            color: #e74c3c;
+        }
+
+        .context-menu-item.danger:hover {
+            background: #fee;
+        }
+
+        td, th {
+            cursor: default;
+        }
+        
+        input, select {
+            cursor: text;
+        }
+        
+        input[type="checkbox"] {
+            cursor: pointer;
+        }
+        
+        button {
+            cursor: pointer;
+        }
+
+        input[type="number"], input[type="text"], select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        input[type="number"]:focus, input[type="text"]:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .result {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .result h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .result .grade {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #2ecc71;
+            margin: 10px 0;
+        }
+
+        .result .grade.excellent { color: #9b59b6; }
+        .result .grade.good { color: #3498db; }
+        .result .grade.fair { color: #f39c12; }
+        .result .grade.average { color: #e67e22; }
+        .result .grade.weak { color: #e74c3c; }
+
+        .avg-score {
+            font-size: 1.5rem;
+            color: #34495e;
+            margin: 10px 0;
+        }
+
+        /* Charts Section */
+        .charts-section {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .charts-section h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .charts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .chart-box {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .chart-box h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: 1.2rem;
+        }
+
+        canvas {
+            max-width: 100%;
+            height: auto !important;
+        }
+
+        @media (max-width: 768px) {
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+
+            th, td {
+                padding: 5px;
+            }
+
+            button {
+                padding: 8px 15px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Quản Lý Điểm Học Sinh</h1>
+        
+        <!-- Semester Tabs -->
+        <div class="semester-tabs">
+            <button class="semester-tab active" onclick="switchSemester(1)">Học Kỳ 1</button>
+            <button class="semester-tab" onclick="switchSemester(2)">Học Kỳ 2</button>
+        </div>
+        
+        <div class="controls">
+            <button onclick="addSubject()">➕ Thêm Môn</button>
+            <button onclick="saveDataWithNotification()">💾 Lưu Dữ Liệu</button>
+            <button onclick="clearData()" class="delete">🗑️ Xóa Điểm HK Này</button>
+            <button onclick="showComingSoon('Nhập Giọng Nói')" class="ai-feature">🎤 Nhập Giọng Nói</button>
+            <button onclick="showComingSoon('Chụp Bảng Điểm OCR')" class="ai-feature">📸 Chụp Bảng Điểm</button>
+        </div>
+
+        <div class="table-wrapper">
+            <table id="gradeTable">
+                <thead>
+                    <tr>
+                        <th>STT</th>
+                        <th>Môn Học</th>
+                        <th>Loại</th>
+                        <th>TX 1</th>
+                        <th>TX 2</th>
+                        <th>TX 3</th>
+                        <th>TX 4</th>
+                        <th>Giữa Kỳ</th>
+                        <th>Cuối Kỳ</th>
+                        <th>Trung Bình</th>
+                    </tr>
+                </thead>
+                <tbody id="gradeBody">
+                </tbody>
+            </table>
+        </div>
+
+        <div class="result" id="result">
+            <h2>Kết Quả Học Tập</h2>
+            <div class="avg-score">Điểm TB: <span id="avgScore">0.0</span></div>
+            <div class="avg-score">GPA (4.0): <span id="gpa">0.0</span></div>
+            <div class="grade" id="classification">Chưa Xếp Loại</div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="charts-section">
+            <h2>📈 Biểu Đồ Tiến Độ Học Tập</h2>
+            <div class="charts-container">
+                <div class="chart-box">
+                    <h3>🔬 Môn Tự Nhiên</h3>
+                    <canvas id="scienceChart"></canvas>
+                </div>
+                <div class="chart-box">
+                    <h3>📚 Môn Xã Hội</h3>
+                    <canvas id="socialChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Context Menu -->
+        <div id="contextMenu" class="context-menu">
+            <div class="context-menu-item danger" onclick="deleteSubjectFromMenu()">
+                🗑️ Xóa môn học
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <script>
+        let subjects = [];
+        let currentSemester = 1;
+        let semesterData = {
+            1: [],
+            2: []
+        };
+
+        // Khởi tạo dữ liệu
+        function init() {
+            const saved = localStorage.getItem('studentGrades');
+            if (saved) {
+                const data = JSON.parse(saved);
+                // Kiểm tra format mới (có semester) hay cũ (không có)
+                if (data.semesterData) {
+                    semesterData = data.semesterData;
+                    currentSemester = data.currentSemester || 1;
+                } else {
+                    // Dữ liệu cũ - chuyển sang học kỳ 1
+                    semesterData[1] = data;
+                    // HK2 copy tên môn từ HK1
+                    semesterData[2] = data.map(subject => ({
+                        name: subject.name,
+                        type: subject.type
+                    }));
+                }
+            } else {
+                semesterData[1] = [
+                    { name: 'Toán', type: 'score' },
+                    { name: 'Văn', type: 'score' },
+                    { name: 'Anh', type: 'score' },
+                    { name: 'Lý', type: 'score' },
+                    { name: 'Hóa', type: 'score' },
+                    { name: 'Sinh', type: 'score' },
+                    { name: 'Sử', type: 'score' },
+                    { name: 'Địa', type: 'score' }
+                ];
+                // HK2 copy tên môn từ HK1
+                semesterData[2] = semesterData[1].map(subject => ({
+                    name: subject.name,
+                    type: subject.type
+                }));
+            }
+            subjects = semesterData[currentSemester];
+            updateSemesterTabs();
+            renderTable();
+            calculate();
+        }
+
+        function switchSemester(semester) {
+            currentSemester = semester;
+            subjects = semesterData[currentSemester];
+            updateSemesterTabs();
+            renderTable();
+            calculate();
+        }
+
+        function updateSemesterTabs() {
+            const tabs = document.querySelectorAll('.semester-tab');
+            tabs.forEach((tab, index) => {
+                if (index + 1 === currentSemester) {
+                    tab.classList.add('active');
+                } else {
+                    tab.classList.remove('active');
+                }
+            });
+        }
+
+        // Sync môn học giữa 2 học kỳ (chỉ tên môn và loại, không có điểm)
+        function syncSubjectsAcrossSemesters() {
+            const otherSemester = currentSemester === 1 ? 2 : 1;
+            const otherSubjects = semesterData[otherSemester];
+            
+            // Đảm bảo 2 HK có cùng số môn và cùng thứ tự
+            // Nếu HK hiện tại có nhiều môn hơn → thêm vào HK kia
+            while (otherSubjects.length < subjects.length) {
+                const index = otherSubjects.length;
+                otherSubjects.push({
+                    name: subjects[index].name,
+                    type: subjects[index].type
+                });
+            }
+            
+            // Nếu HK hiện tại có ít môn hơn → xóa ở HK kia
+            while (otherSubjects.length > subjects.length) {
+                otherSubjects.pop();
+            }
+            
+            semesterData[otherSemester] = otherSubjects;
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('gradeBody');
+            tbody.innerHTML = '';
+            let tabIndex = 1;
+
+            subjects.forEach((subject, index) => {
+                const row = tbody.insertRow();
+                row.className = 'draggable';
+                row.setAttribute('data-index', index);
+                
+                // Cột STT - chỉ cột này mới drag được
+                const sttCell = row.insertCell();
+                sttCell.className = 'stt-cell';
+                sttCell.draggable = true;
+                sttCell.innerHTML = `<span class="drag-handle">☰</span>${index + 1}`;
+                
+                // Right-click menu trên STT cell
+                sttCell.addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                    showContextMenu(e, index);
+                });
+                
+                // Thêm event listeners cho drag - chỉ trên STT cell
+                sttCell.addEventListener('dragstart', (e) => handleDragStart.call(row, e));
+                row.addEventListener('dragover', handleDragOver);
+                row.addEventListener('drop', handleDrop);
+                row.addEventListener('dragend', handleDragEnd);
+                
+                // Tên môn
+                row.insertCell().appendChild(
+                    createInput('text', subject.name, tabIndex++, (e) => updateSubjectName(index, e.target.value))
+                );
+                
+                // Loại môn
+                const typeCell = row.insertCell();
+                const typeSelect = createSelect(
+                    [
+                        { value: 'score', label: 'Điểm', selected: subject.type === 'score' },
+                        { value: 'pass', label: 'Đạt', selected: subject.type === 'pass' }
+                    ],
+                    tabIndex++,
+                    (e) => updateSubjectType(index, e.target.value)
+                );
+                typeCell.appendChild(typeSelect);
+                
+                if (subject.type === 'score') {
+                    // Các cột điểm số
+                    ['tx1', 'tx2', 'tx3', 'tx4', 'midterm', 'final'].forEach(field => {
+                        row.insertCell().appendChild(
+                            createNumberInput(subject[field], tabIndex++, (e) => updateScore(index, field, e.target.value))
+                        );
+                    });
+                    
+                    // Điểm TB
+                    const avgScore = calculateAverage(subject);
+                    row.insertCell().innerHTML = `<strong>${avgScore.toFixed(1)}</strong>`;
+                } else {
+                    // Các cột checkbox cho môn đạt
+                    ['tx1', 'tx2', 'tx3', 'tx4', 'midterm', 'final'].forEach(field => {
+                        const cell = row.insertCell();
+                        cell.style.textAlign = 'center';
+                        cell.appendChild(
+                            createCheckbox(subject[field] === true, tabIndex++, (e) => updatePassCheck(index, field, e.target.checked))
+                        );
+                    });
+                    
+                    // Trạng thái đạt
+                    const passStatus = checkPassSubject(subject);
+                    row.insertCell().innerHTML = `<strong style="color: ${passStatus ? '#27ae60' : '#e74c3c'}">${passStatus ? 'Đạt' : 'Không Đạt'}</strong>`;
+                }
+            });
+        }
+
+        // Context Menu
+        let contextMenuSubjectIndex = null;
+
+        function showContextMenu(event, subjectIndex) {
+            const menu = document.getElementById('contextMenu');
+            contextMenuSubjectIndex = subjectIndex;
+            
+            // Dùng clientX/Y thay vì pageX/Y để tính đúng vị trí
+            const x = event.clientX;
+            const y = event.clientY;
+            
+            // Đảm bảo menu không bị tràn ra ngoài màn hình
+            const menuWidth = 150;
+            const menuHeight = 50;
+            
+            const maxX = window.innerWidth - menuWidth;
+            const maxY = window.innerHeight - menuHeight;
+            
+            menu.style.left = Math.min(x, maxX) + 'px';
+            menu.style.top = Math.min(y, maxY) + 'px';
+            menu.classList.add('show');
+        }
+
+        function deleteSubjectFromMenu() {
+            if (contextMenuSubjectIndex !== null) {
+                deleteSubject(contextMenuSubjectIndex);
+                hideContextMenu();
+            }
+        }
+
+        function hideContextMenu() {
+            const menu = document.getElementById('contextMenu');
+            menu.classList.remove('show');
+            contextMenuSubjectIndex = null;
+        }
+
+        // Đóng context menu khi click ra ngoài hoặc scroll
+        document.addEventListener('click', hideContextMenu);
+        document.addEventListener('wheel', hideContextMenu); // Đóng khi lăn chuột
+        document.addEventListener('scroll', hideContextMenu); // Đóng khi scroll
+        document.addEventListener('contextmenu', (e) => {
+            if (!e.target.closest('.stt-cell')) {
+                hideContextMenu();
+            }
+        });
+
+        // Drag and Drop handlers
+        let draggedElement = null;
+        let draggedIndex = null;
+
+        function handleDragStart(e) {
+            draggedElement = this;
+            draggedIndex = parseInt(this.getAttribute('data-index'));
+            this.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/html', this.innerHTML);
+        }
+
+        function handleDragOver(e) {
+            if (e.preventDefault) {
+                e.preventDefault();
+            }
+            e.dataTransfer.dropEffect = 'move';
+            
+            const targetRow = e.target.closest('tr');
+            if (targetRow && targetRow !== draggedElement && targetRow.classList.contains('draggable')) {
+                targetRow.classList.add('drag-over');
+            }
+            return false;
+        }
+
+        function handleDrop(e) {
+            if (e.stopPropagation) {
+                e.stopPropagation();
+            }
+            
+            const targetRow = e.target.closest('tr');
+            if (targetRow && targetRow !== draggedElement && targetRow.classList.contains('draggable')) {
+                const targetIndex = parseInt(targetRow.getAttribute('data-index'));
+                
+                // Hoán đổi vị trí trong mảng subjects
+                const draggedSubject = subjects[draggedIndex];
+                subjects.splice(draggedIndex, 1);
+                subjects.splice(targetIndex, 0, draggedSubject);
+                
+                // Sync với semesterData
+                semesterData[currentSemester] = subjects;
+                
+                // Sync thứ tự sang HK kia
+                const otherSemester = currentSemester === 1 ? 2 : 1;
+                const otherSubjects = semesterData[otherSemester];
+                const otherDraggedSubject = otherSubjects[draggedIndex];
+                otherSubjects.splice(draggedIndex, 1);
+                otherSubjects.splice(targetIndex, 0, otherDraggedSubject);
+                semesterData[otherSemester] = otherSubjects;
+                
+                // Render lại bảng
+                renderTable();
+                debouncedCalculate();
+            }
+            
+            return false;
+        }
+
+        function handleDragEnd(e) {
+            this.classList.remove('dragging');
+            
+            // Xóa tất cả drag-over classes
+            document.querySelectorAll('.drag-over').forEach(el => {
+                el.classList.remove('drag-over');
+            });
+        }
+
+        // Helper functions - tái sử dụng code
+        function createInput(type, value, tabIndex, onChangeHandler) {
+            const input = document.createElement('input');
+            input.type = type;
+            input.value = value || '';
+            input.tabIndex = tabIndex;
+            input.onchange = onChangeHandler;
+            input.onkeydown = handleEnterKey;
+            return input;
+        }
+
+        function createNumberInput(value, tabIndex, onChangeHandler) {
+            const input = createInput('number', value, tabIndex, onChangeHandler);
+            input.min = '0.25';
+            input.max = '10';
+            input.step = '0.25';
+            return input;
+        }
+
+        function createCheckbox(checked, tabIndex, onChangeHandler) {
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.checked = checked;
+            checkbox.tabIndex = tabIndex;
+            checkbox.onchange = onChangeHandler;
+            checkbox.onkeydown = handleEnterKey;
+            return checkbox;
+        }
+
+        function createSelect(options, tabIndex, onChangeHandler) {
+            const select = document.createElement('select');
+            select.tabIndex = tabIndex;
+            select.onchange = onChangeHandler;
+            select.onkeydown = handleEnterKey;
+            
+            options.forEach(opt => {
+                const option = document.createElement('option');
+                option.value = opt.value;
+                option.textContent = opt.label;
+                option.selected = opt.selected;
+                select.appendChild(option);
+            });
+            
+            return select;
+        }
+
+        function handleEnterKey(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                
+                // Lấy tất cả input/select có thể focus theo thứ tự tabindex
+                const focusableElements = Array.from(
+                    document.querySelectorAll('input[type="text"], input[type="number"], input[type="checkbox"], select')
+                ).sort((a, b) => a.tabIndex - b.tabIndex);
+                
+                const currentIndex = focusableElements.indexOf(event.target);
+                const nextElement = focusableElements[currentIndex + 1];
+                
+                if (nextElement) {
+                    nextElement.focus();
+                    // Tự động select text cho number input
+                    if (nextElement.type === 'number' || nextElement.type === 'text') {
+                        nextElement.select();
+                    }
+                } else {
+                    // Hết bảng -> thêm dòng mới
+                    const currentTabIndex = event.target.tabIndex;
+                    addSubject();
+                    
+                    // Focus vào ô đầu tiên của dòng mới (tabindex ngay sau currentTabIndex)
+                    setTimeout(() => {
+                        const newFocusableElements = Array.from(
+                            document.querySelectorAll('input[type="text"], input[type="number"], input[type="checkbox"], select')
+                        ).sort((a, b) => a.tabIndex - b.tabIndex);
+                        
+                        // Tìm element có tabindex lớn hơn currentTabIndex (ô đầu tiên của dòng mới)
+                        const nextNewElement = newFocusableElements.find(el => el.tabIndex > currentTabIndex);
+                        
+                        if (nextNewElement) {
+                            nextNewElement.focus();
+                            if (nextNewElement.type === 'text') {
+                                nextNewElement.select();
+                            }
+                        }
+                    }, 100);
+                }
+            }
+        }
+
+        function calculateAverage(subject) {
+            if (subject.type === 'pass') return 0;
+            
+            let txScores = [];
+            for (let i = 1; i <= 4; i++) {
+                if (subject['tx'+i] !== undefined && subject['tx'+i] !== '') {
+                    txScores.push(parseFloat(subject['tx'+i]));
+                }
+            }
+            
+            const midterm = parseFloat(subject.midterm) || 0;
+            const final = parseFloat(subject.final) || 0;
+            
+            if (txScores.length === 0 && midterm === 0 && final === 0) return 0;
+            
+            const txSum = txScores.reduce((a, b) => a + b, 0);
+            const txCount = txScores.length;
+            
+            const avg = (txSum + midterm * 2 + final * 3) / (txCount + 5);
+            
+            // Làm tròn chuẩn VN: chữ số thập phân thứ 2 >= 5 thì làm tròn lên
+            return roundVietnamStyle(avg);
+        }
+
+        function roundVietnamStyle(score) {
+            // Ví dụ: 7.94 -> 7.9, nhưng 7.95 -> 8.0
+            const rounded = Math.round(score * 10) / 10; // Làm tròn đến 1 chữ số thập phân
+            return rounded;
+        }
+
+        // Performance optimization - debounce calculate
+        let calculateTimeout;
+        function debouncedCalculate() {
+            clearTimeout(calculateTimeout);
+            calculateTimeout = setTimeout(calculate, 150);
+        }
+
+        // Lưu vị trí focus để restore sau khi render
+        let savedFocusPosition = null; // { row: index, col: columnIndex }
+
+        function saveFocusPosition(rowIndex, colIndex) {
+            savedFocusPosition = { row: rowIndex, col: colIndex };
+        }
+
+        function restoreFocusPosition() {
+            if (savedFocusPosition !== null) {
+                setTimeout(() => {
+                    const { row, col } = savedFocusPosition;
+                    // Tính tabindex: mỗi dòng có 8 ô (tên, loại, tx1-4, gk, ck)
+                    const tabIndexToFocus = row * 8 + col + 1;
+                    const elementToFocus = document.querySelector(`[tabindex="${tabIndexToFocus}"]`);
+                    
+                    if (elementToFocus) {
+                        elementToFocus.focus();
+                        if (elementToFocus.type === 'number' || elementToFocus.type === 'text') {
+                            elementToFocus.select();
+                        }
+                    }
+                    savedFocusPosition = null;
+                }, 50);
+            }
+        }
+
+        function getPositionFromElement(element) {
+            const tabIndex = element.tabIndex - 1; // tabIndex bắt đầu từ 1
+            const row = Math.floor(tabIndex / 8);
+            const col = tabIndex % 8;
+            return { row, col };
+        }
+
+        function updatePassCheck(index, field, checked) {
+            subjects[index][field] = checked;
+            const pos = getPositionFromElement(document.activeElement);
+            saveFocusPosition(pos.row, pos.col);
+            renderTable();
+            restoreFocusPosition();
+            debouncedCalculate();
+        }
+
+        function checkPassSubject(subject) {
+            // Đánh giá đạt hay không: phải tick Giữa kỳ + Cuối kỳ + ít nhất 1 TX
+            const hasMidterm = subject.midterm === true;
+            const hasFinal = subject.final === true;
+            const txCount = [subject.tx1, subject.tx2, subject.tx3, subject.tx4].filter(tx => tx === true).length;
+            
+            return hasMidterm && hasFinal && txCount >= 1;
+        }
+
+        function updateSubjectName(index, name) {
+            subjects[index].name = name;
+            semesterData[currentSemester] = subjects;
+            
+            // Sync tên môn sang HK kia
+            const otherSemester = currentSemester === 1 ? 2 : 1;
+            const otherSubjects = semesterData[otherSemester];
+            
+            // Tìm môn ở HK kia theo index (giả định cùng thứ tự)
+            if (otherSubjects[index]) {
+                otherSubjects[index].name = name;
+            }
+            
+            semesterData[otherSemester] = otherSubjects;
+        }
+
+        function updateSubjectType(index, type) {
+            subjects[index].type = type;
+            if (type === 'pass') {
+                // Xóa điểm khi chuyển sang môn đạt
+                delete subjects[index].tx1;
+                delete subjects[index].tx2;
+                delete subjects[index].tx3;
+                delete subjects[index].tx4;
+                delete subjects[index].midterm;
+                delete subjects[index].final;
+            } else {
+                // Xóa checkbox khi chuyển sang môn điểm
+                delete subjects[index].tx1;
+                delete subjects[index].tx2;
+                delete subjects[index].tx3;
+                delete subjects[index].tx4;
+                delete subjects[index].midterm;
+                delete subjects[index].final;
+            }
+            
+            semesterData[currentSemester] = subjects;
+            
+            // Sync loại môn sang HK kia
+            const otherSemester = currentSemester === 1 ? 2 : 1;
+            const otherSubjects = semesterData[otherSemester];
+            
+            if (otherSubjects[index]) {
+                otherSubjects[index].type = type;
+                // Xóa điểm/checkbox ở HK kia nếu đổi loại
+                if (type === 'pass') {
+                    delete otherSubjects[index].tx1;
+                    delete otherSubjects[index].tx2;
+                    delete otherSubjects[index].tx3;
+                    delete otherSubjects[index].tx4;
+                    delete otherSubjects[index].midterm;
+                    delete otherSubjects[index].final;
+                } else {
+                    delete otherSubjects[index].tx1;
+                    delete otherSubjects[index].tx2;
+                    delete otherSubjects[index].tx3;
+                    delete otherSubjects[index].tx4;
+                    delete otherSubjects[index].midterm;
+                    delete otherSubjects[index].final;
+                }
+            }
+            
+            semesterData[otherSemester] = otherSubjects;
+            
+            const pos = getPositionFromElement(document.activeElement);
+            saveFocusPosition(pos.row, pos.col);
+            renderTable();
+            restoreFocusPosition();
+            debouncedCalculate();
+        }
+
+        function updateScore(index, field, value) {
+            if (value === '') {
+                delete subjects[index][field];
+            } else {
+                const numValue = parseFloat(value);
+                if (numValue < 0.25) {
+                    subjects[index][field] = 0.25;
+                } else if (numValue > 10) {
+                    subjects[index][field] = 10;
+                } else {
+                    subjects[index][field] = numValue;
+                }
+            }
+            
+            // Chỉ update điểm TB của dòng này, không render toàn bộ bảng
+            updateRowAverage(index);
+            debouncedCalculate();
+        }
+
+        function updateRowAverage(index) {
+            const subject = subjects[index];
+            if (subject.type === 'score') {
+                const avgScore = calculateAverage(subject);
+                // Tìm cell trung bình của dòng này
+                const rows = document.querySelectorAll('#gradeBody tr');
+                if (rows[index]) {
+                    const avgCell = rows[index].cells[9]; // Cột thứ 10 (index 9) là cột TB
+                    if (avgCell) {
+                        avgCell.innerHTML = `<strong>${avgScore.toFixed(1)}</strong>`;
+                    }
+                }
+            }
+        }
+
+        function addSubject() {
+            const newRowIndex = subjects.length;
+            subjects.push({ name: 'Môn mới', type: 'score' });
+            semesterData[currentSemester] = subjects;
+            
+            // Sync: thêm môn mới vào HK kia (không có điểm)
+            syncSubjectsAcrossSemesters();
+            
+            renderTable();
+            
+            // Focus vào ô tên môn của dòng mới
+            saveFocusPosition(newRowIndex, 0);
+            restoreFocusPosition();
+        }
+
+        function deleteSubject(index) {
+            if (confirm('Bạn có chắc muốn xóa môn này? (Môn sẽ bị xóa ở cả 2 học kỳ)')) {
+                subjects.splice(index, 1);
+                semesterData[currentSemester] = subjects;
+                
+                // Sync: xóa môn ở HK kia
+                syncSubjectsAcrossSemesters();
+                
+                renderTable();
+                debouncedCalculate();
+            }
+        }
+
+        function calculate() {
+            const scoreSubjects = subjects.filter(s => s.type === 'score');
+            const passSubjects = subjects.filter(s => s.type === 'pass');
+            
+            // Kiểm tra môn đạt - phải tick giữa kỳ, cuối kỳ và ít nhất 1 TX
+            const hasFailedPass = passSubjects.some(s => !checkPassSubject(s));
+            if (hasFailedPass) {
+                updateResult('0.0', '0.0', 'Không Đạt Học Kỳ', 'weak');
+                updateCharts(); // Vẽ biểu đồ
+                return;
+            }
+            
+            if (scoreSubjects.length < 8) {
+                updateResult('0.0', '0.0', 'Cần ít nhất 8 môn điểm', '');
+                updateCharts();
+                return;
+            }
+
+            // Tính điểm trung bình cho TẤT CẢ các môn điểm (đã được làm tròn)
+            const averages = scoreSubjects.map(s => calculateAverage(s));
+            const validAverages = averages.filter(avg => avg > 0);
+            
+            if (validAverages.length < 8) {
+                updateResult('0.0', '0.0', 'Cần nhập đủ điểm cho 8 môn', '');
+                updateCharts();
+                return;
+            }
+
+            const totalAvg = validAverages.reduce((a, b) => a + b, 0) / validAverages.length;
+            const gpa = convertToGPA(totalAvg);
+            
+            // Xếp loại
+            const classification = classifyPerformance(validAverages);
+            
+            updateResult(totalAvg.toFixed(2), gpa.toFixed(2), classification.text, classification.class);
+            updateCharts(); // Vẽ biểu đồ
+        }
+        
+        function classifyPerformance(validAverages) {
+            // Đếm số môn đạt từng mức
+            const counts = {
+                9: validAverages.filter(a => a >= 9.0).length,
+                8: validAverages.filter(a => a >= 8.0).length,
+                6.5: validAverages.filter(a => a >= 6.5).length,
+                5: validAverages.filter(a => a >= 5.0).length,
+                3.5: validAverages.filter(a => a >= 3.5).length
+            };
+
+            // Xếp loại theo thứ tự ưu tiên
+            if (counts[9] >= 6 && counts[6.5] >= 8) {
+                return { text: 'Xuất Sắc', class: 'excellent' };
+            }
+            if (counts[8] >= 6 && counts[6.5] >= 8) {
+                return { text: 'Giỏi', class: 'good' };
+            }
+            if (counts[6.5] >= 6 && counts[5] >= 8) {
+                return { text: 'Khá', class: 'fair' };
+            }
+            if (counts[5] >= 6 && counts[3.5] >= 8) {
+                return { text: 'Trung Bình', class: 'average' };
+            }
+            
+            return { text: 'Yếu', class: 'weak' };
+        }
+        
+        function updateResult(avgScore, gpa, classification, classClass) {
+            document.getElementById('avgScore').textContent = avgScore;
+            document.getElementById('gpa').textContent = gpa;
+            document.getElementById('classification').textContent = classification;
+            document.getElementById('classification').className = 'grade ' + classClass;
+        }
+        
+        function convertToGPA(score) {
+            if (score >= 9.0) return 4.0;
+            if (score >= 8.5) return 3.7;
+            if (score >= 8.0) return 3.5;
+            if (score >= 7.0) return 3.0;
+            if (score >= 6.5) return 2.5;
+            if (score >= 5.5) return 2.0;
+            if (score >= 5.0) return 1.5;
+            if (score >= 4.0) return 1.0;
+            return 0.0;
+        }
+
+        // Biểu đồ
+        let scienceChart = null;
+        let socialChart = null;
+
+        function updateCharts() {
+            // Phân loại môn
+            const scienceSubjects = ['Toán', 'Lý', 'Hóa', 'Sinh', 'Tin'];
+            const socialSubjects = ['Văn', 'Sử', 'Địa', 'Anh', 'GDCD'];
+            
+            const scoreSubjects = subjects.filter(s => s.type === 'score');
+            
+            const scienceData = scoreSubjects.filter(s => 
+                scienceSubjects.some(sci => s.name.toLowerCase().includes(sci.toLowerCase()))
+            );
+            
+            const socialData = scoreSubjects.filter(s => 
+                socialSubjects.some(soc => s.name.toLowerCase().includes(soc.toLowerCase()))
+            );
+            
+            drawChart('scienceChart', scienceData, 'science');
+            drawChart('socialChart', socialData, 'social');
+        }
+
+        function drawChart(canvasId, subjectsData, type) {
+            const canvas = document.getElementById(canvasId);
+            const ctx = canvas.getContext('2d');
+            
+            // Destroy chart cũ nếu có
+            if (type === 'science' && scienceChart) {
+                scienceChart.destroy();
+            }
+            if (type === 'social' && socialChart) {
+                socialChart.destroy();
+            }
+            
+            if (subjectsData.length === 0) {
+                // Vẽ text "Chưa có dữ liệu"
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.font = '16px Arial';
+                ctx.fillStyle = '#999';
+                ctx.textAlign = 'center';
+                ctx.fillText('Chưa có dữ liệu', canvas.width / 2, canvas.height / 2);
+                return;
+            }
+            
+            // Labels cố định: TX1, TX2, TX3, TX4, GK, CK
+            const allLabels = ['TX1', 'TX2', 'TX3', 'TX4', 'GK', 'CK'];
+            
+            const datasets = subjectsData.map((subject, index) => {
+                // Tạo mảng 6 phần tử, null cho những cột không có
+                const scores = [null, null, null, null, null, null];
+                
+                // Fill điểm TX1-4 vào đúng vị trí (index 0-3)
+                for (let i = 1; i <= 4; i++) {
+                    if (subject['tx' + i] !== undefined && subject['tx' + i] !== '') {
+                        scores[i - 1] = parseFloat(subject['tx' + i]);
+                    }
+                }
+                
+                // Giữa kỳ luôn ở index 4
+                if (subject.midterm !== undefined && subject.midterm !== '') {
+                    scores[4] = parseFloat(subject.midterm);
+                }
+                
+                // Cuối kỳ luôn ở index 5
+                if (subject.final !== undefined && subject.final !== '') {
+                    scores[5] = parseFloat(subject.final);
+                }
+                
+                // Màu cho từng môn
+                const colors = [
+                    '#667eea', '#f093fb', '#4facfe', '#43e97b', 
+                    '#fa709a', '#30cfd0', '#a8edea', '#fed6e3'
+                ];
+                
+                return {
+                    label: subject.name,
+                    data: scores,
+                    borderColor: colors[index % colors.length],
+                    backgroundColor: colors[index % colors.length] + '20',
+                    tension: 0.4,
+                    fill: false,
+                    pointRadius: 5,
+                    pointHoverRadius: 7,
+                    spanGaps: true // Nối các điểm bỏ qua null
+                };
+            });
+            
+            const config = {
+                type: 'line',
+                data: {
+                    labels: allLabels,
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    aspectRatio: 2,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            callbacks: {
+                                label: function(context) {
+                                    if (context.parsed.y === null) return null;
+                                    return context.dataset.label + ': ' + context.parsed.y;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 12,
+                            ticks: {
+                                stepSize: 1
+                            },
+                            title: {
+                                display: true,
+                                text: 'Điểm'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Đợt kiểm tra'
+                            }
+                        }
+                    },
+                    interaction: {
+                        mode: 'nearest',
+                        axis: 'x',
+                        intersect: false
+                    }
+                }
+            };
+            
+            const newChart = new Chart(ctx, config);
+            
+            if (type === 'science') {
+                scienceChart = newChart;
+            } else {
+                socialChart = newChart;
+            }
+        }
+
+        function saveData() {
+            // Cập nhật subjects của học kỳ hiện tại
+            semesterData[currentSemester] = subjects;
+            
+            // Lưu toàn bộ data
+            const dataToSave = {
+                semesterData: semesterData,
+                currentSemester: currentSemester
+            };
+            localStorage.setItem('studentGrades', JSON.stringify(dataToSave));
+            hasUnsavedChanges = false;
+        }
+
+        function saveDataWithNotification() {
+            saveData();
+            const btn = event.target;
+            const originalText = btn.textContent;
+            btn.textContent = `✅ Đã Lưu HK${currentSemester}!`;
+            btn.style.background = '#27ae60';
+            setTimeout(() => {
+                btn.textContent = originalText;
+                btn.style.background = '#667eea';
+            }, 1500);
+        }
+
+        function clearData() {
+            if (confirm(`⚠️ Bạn có chắc muốn xóa toàn bộ ĐIỂM của Học Kỳ ${currentSemester}?
+(Danh sách môn học sẽ được giữ nguyên)`)) {
+                // Xóa điểm nhưng giữ tên môn và loại môn
+                subjects = subjects.map(subject => ({
+                    name: subject.name,
+                    type: subject.type
+                }));
+                semesterData[currentSemester] = subjects;
+                
+                // Lưu lại
+                saveData();
+                
+                renderTable();
+                calculate();
+                alert(`✅ Đã xóa điểm Học Kỳ ${currentSemester}!`);
+            }
+        }
+
+        // Cảnh báo khi thoát mà chưa lưu
+        let hasUnsavedChanges = false;
+
+        // Đánh dấu có thay đổi chưa lưu
+        const originalUpdateFunctions = {
+            updatePassCheck,
+            updateSubjectName,
+            updateSubjectType,
+            updateScore,
+            addSubject,
+            deleteSubject
+        };
+
+        // Override các hàm để đánh dấu unsaved changes
+        function markUnsaved() {
+            hasUnsavedChanges = true;
+        }
+
+        // Cập nhật lại các hàm
+        const oldUpdatePassCheck = updatePassCheck;
+        updatePassCheck = function(...args) {
+            oldUpdatePassCheck(...args);
+            markUnsaved();
+        };
+
+        const oldUpdateSubjectName = updateSubjectName;
+        updateSubjectName = function(...args) {
+            oldUpdateSubjectName(...args);
+            markUnsaved();
+        };
+
+        const oldUpdateSubjectType = updateSubjectType;
+        updateSubjectType = function(...args) {
+            oldUpdateSubjectType(...args);
+            markUnsaved();
+        };
+
+        const oldUpdateScore = updateScore;
+        updateScore = function(...args) {
+            oldUpdateScore(...args);
+            markUnsaved();
+        };
+
+        const oldAddSubject = addSubject;
+        addSubject = function(...args) {
+            oldAddSubject(...args);
+            markUnsaved();
+        };
+
+        const oldDeleteSubject = deleteSubject;
+        deleteSubject = function(...args) {
+            oldDeleteSubject(...args);
+            markUnsaved();
+        };
+
+        const oldHandleDrop = handleDrop;
+        handleDrop = function(...args) {
+            oldHandleDrop(...args);
+            markUnsaved();
+        };
+
+        // Cảnh báo trước khi thoát trang nếu có thay đổi chưa lưu
+        window.addEventListener('beforeunload', (e) => {
+            if (hasUnsavedChanges) {
+                e.preventDefault();
+                e.returnValue = ''; // Chrome yêu cầu
+                return ''; // Một số browser cũ
+            }
+        });
+
+        // ===== TÍNH NĂNG ĐANG PHÁT TRIỂN =====
+        function showComingSoon(featureName) {
+            alert(`🚀 Tính năng "${featureName}" đang được phát triển!\n\nSẽ có sớm trong phiên bản tiếp theo. 😊`);
+        }
+
+        // Khởi tạo khi tải trang
+        init();
+    </script>
+</body>
+</html>
